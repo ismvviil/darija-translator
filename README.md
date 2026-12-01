@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="docs/logo/logo-1a-red.svg" alt="Darija Translator logo" width="96">
+  <img src="docs/logo/logo-1b-blue.svg" alt="" width="64">
+  <img src="docs/logo/logo-1c-green.svg" alt="" width="64">
+</p>
+
 # Darija Translator 🇲🇦
 
 An **LLM-powered RESTful web service** that translates text from any language (English, French, Spanish…) into **Moroccan Arabic (Darija)** using Google **Gemini**, plus a set of client applications: a Chrome extension (side panel), a PHP web client, a Python client and a React Native mobile app.

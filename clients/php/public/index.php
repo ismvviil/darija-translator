@@ -43,12 +43,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Darija Translator — PHP client</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
     <header>
-        <h1>Darija Translator</h1>
+        <h1><img src="favicon.svg" alt="" width="36" height="36" class="logo"> Darija Translator</h1>
         <p class="muted">PHP client for the LLM-powered REST service</p>
     </header>
 
