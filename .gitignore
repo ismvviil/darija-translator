@@ -1,0 +1,45 @@
+# Course material (not redistributed)
+requirements.pdf
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+**/application-local.yml
+**/application-local.properties
+clients/php/config.local.php
+
+# Java / Maven
+target/
+*.class
+*.log
+hs_err_pid*
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.project
+.classpath
+.settings/
+
+# Node / React Native / Expo
+node_modules/
+.expo/
+dist/
+web-build/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db
