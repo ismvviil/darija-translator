@@ -1,5 +1,5 @@
 // Service worker: context menu, side panel wiring, and the single place where the REST API is called.
-import { translate } from './lib/api.js';
+import { speech, translate } from './lib/api.js';
 
 const MENU_ID = 'translate-to-darija';
 const HISTORY_SIZE = 10;
@@ -52,6 +52,14 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     case 'translate-selection': // live mode: text selected on a web page (content script)
       translateForPanel('selection', msg.text).then(sendResponse);
       return true;
+    case 'speak': // read aloud with Gemini TTS; resolves when playback ends
+      speak(msg.text)
+        .then(sendResponse)
+        .catch((err) => sendResponse({ ok: false, error: err.message }));
+      return true;
+    case 'stop-speaking':
+      chrome.runtime.sendMessage({ target: 'offscreen', type: 'stop' }).catch(() => {});
+      return false;
     default:
       return false;
   }
@@ -88,6 +96,52 @@ async function translateCached(text, sourceLang = 'auto') {
   if (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value);
   return data;
 }
+
+// ---------- text-to-speech ----------
+
+const audioCache = new Map(); // text -> data: URL (small LRU)
+const AUDIO_CACHE_SIZE = 10;
+
+function arrayBufferToBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+async function audioFor(text) {
+  if (audioCache.has(text)) return audioCache.get(text);
+  const wav = await speech(text);
+  const src = `data:audio/wav;base64,${arrayBufferToBase64(wav)}`;
+  audioCache.set(text, src);
+  if (audioCache.size > AUDIO_CACHE_SIZE) audioCache.delete(audioCache.keys().next().value);
+  return src;
+}
+
+let creatingOffscreen = null;
+async function ensureOffscreenDocument() {
+  const contexts = await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] });
+  if (contexts.length > 0) return;
+  creatingOffscreen ??= chrome.offscreen
+    .createDocument({
+      url: 'offscreen/offscreen.html',
+      reasons: ['AUDIO_PLAYBACK'],
+      justification: 'Play Darija text-to-speech audio',
+    })
+    .finally(() => (creatingOffscreen = null));
+  await creatingOffscreen;
+}
+
+async function speak(text) {
+  const src = await audioFor(text.trim());
+  await ensureOffscreenDocument();
+  return chrome.runtime.sendMessage({ target: 'offscreen', type: 'play', src });
+}
+
+// ---------- history ----------
 
 async function addToHistory(data) {
   const { history = [] } = await chrome.storage.local.get('history');

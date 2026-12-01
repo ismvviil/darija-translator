@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Darija Translator — Microphone access</title>
+  <link rel="stylesheet" href="../lib/theme.css">
+  <style>
+    body { display: flex; justify-content: center; padding: 48px 16px; }
+    main { max-width: 460px; padding: 28px; text-align: center; border-top: 4px solid var(--red); }
+    h1 { font-size: 20px; margin: 8px 0; }
+    #status { margin-top: 16px; min-height: 1.4em; }
+    .ok { color: var(--green); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div style="font-size: 40px">🎤</div>
+    <h1>Allow microphone access</h1>
+    <p class="muted">Chrome's side panel can't show the permission prompt, so the extension asks for it once here.
+      Your voice is only used for speech-to-text while you hold the mic button on.</p>
+    <button id="allowBtn" class="primary">Allow microphone</button>
+    <p id="status" role="status"></p>
+  </main>
+  <script src="mic.js"></script>
+</body>
+</html>
