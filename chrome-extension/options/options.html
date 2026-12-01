@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Darija Translator — Settings</title>
+  <link rel="stylesheet" href="../lib/theme.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="card">
+    <header>
+      <img src="../icons/icon48.png" alt="" width="40" height="40">
+      <div>
+        <h1>Darija Translator</h1>
+        <p class="muted">Connection to the translation REST API</p>
+      </div>
+    </header>
+
+    <form id="form" autocomplete="off">
+      <label>API base URL
+        <input id="apiUrl" type="url" required placeholder="http://localhost:8080">
+      </label>
+      <label>Username
+        <input id="username" type="text" required>
+      </label>
+      <label>Password
+        <input id="password" type="password" required>
+      </label>
+      <p class="muted small">Use the <code>APP_USER</code> / <code>APP_PASSWORD</code> configured in <code>backend/.env</code>.
+        Credentials are stored locally in this browser only.</p>
+
+      <fieldset>
+        <legend>Behaviour</legend>
+        <label class="switch"><input id="autoTranslate" type="checkbox"> Live mode: translate text I select on web pages</label>
+        <label class="switch"><input id="showBubble" type="checkbox"> Show a translation bubble next to the selection</label>
+        <label class="switch"><input id="autoSpeak" type="checkbox"> Read translations aloud automatically</label>
+      </fieldset>
+
+      <div class="actions">
+        <button type="button" id="testBtn">Test connection</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+      <p id="status" role="status"></p>
+    </form>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

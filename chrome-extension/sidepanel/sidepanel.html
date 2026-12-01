@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Darija Translator</title>
+  <link rel="stylesheet" href="../lib/theme.css">
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="topbar">
+    <img src="../icons/icon32.png" alt="" width="24" height="24">
+    <h1>Darija Translator</h1>
+    <button id="settingsBtn" class="icon" title="Settings" aria-label="Settings">⚙️</button>
+  </header>
+
+  <main>
+    <section class="card source">
+      <div class="row">
+        <label for="sourceLang" class="muted small">From</label>
+        <select id="sourceLang">
+          <option value="auto" data-speech="en-US">Auto-detect</option>
+          <option value="en" data-speech="en-US">English</option>
+          <option value="fr" data-speech="fr-FR">French</option>
+          <option value="es" data-speech="es-ES">Spanish</option>
+          <option value="ar" data-speech="ar-SA">Arabic (MSA)</option>
+          <option value="de" data-speech="de-DE">German</option>
+        </select>
+        <span class="spacer"></span>
+        <span id="voiceTools"></span>
+      </div>
+      <textarea id="sourceText" rows="5" maxlength="5000"
+        placeholder="Type, paste, or select text on any page…"></textarea>
+      <div class="row">
+        <span id="charCount" class="muted small">0 / 5000</span>
+        <span class="spacer"></span>
+        <button id="clearBtn" title="Clear">Clear</button>
+        <button id="translateBtn" class="primary" title="Translate (Ctrl+Enter)">Translate</button>
+      </div>
+    </section>
+
+    <label class="switch live">
+      <input type="checkbox" id="autoTranslate">
+      <span>Live mode: translate text I select on web pages</span>
+    </label>
+
+    <section id="resultCard" class="card result" hidden>
+      <div class="row">
+        <span class="muted small" id="resultMeta">Darija</span>
+        <span class="spacer"></span>
+        <span id="resultTools"></span>
+        <button id="copyBtn" class="icon" title="Copy translation" aria-label="Copy translation">📋</button>
+      </div>
+      <div id="loading" class="loading" hidden><span class="spinner"></span> Translating…</div>
+      <p id="translation" class="translation" dir="rtl" lang="ar"></p>
+      <p id="transliteration" class="transliteration muted"></p>
+    </section>
+
+    <div id="error" class="error" role="alert" hidden></div>
+
+    <section class="history">
+      <div class="row">
+        <h2>Recent</h2>
+        <span class="spacer"></span>
+        <button id="clearHistoryBtn" class="small-btn">Clear</button>
+      </div>
+      <ul id="historyList"></ul>
+      <p id="historyEmpty" class="muted small">Your translations will appear here.</p>
+    </section>
+  </main>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>
