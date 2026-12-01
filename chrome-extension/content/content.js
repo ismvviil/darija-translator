@@ -205,8 +205,23 @@
 
   // ---------- read aloud ----------
 
-  function speak(text) {
-    if (!text || !('speechSynthesis' in window)) return;
+  // Primary: Gemini TTS played by the extension's offscreen document (not subject to page CSP).
+  async function speak(text) {
+    if (!text) return;
+    ui && (ui.speak.textContent = '⏳');
+    try {
+      const res = await chrome.runtime.sendMessage({ type: 'speak', text });
+      if (!res?.ok) browserSpeak(text);
+    } catch {
+      browserSpeak(text);
+    } finally {
+      ui && (ui.speak.textContent = '🔊');
+    }
+  }
+
+  // Fallback: the browser's own voices (needs an Arabic voice installed).
+  function browserSpeak(text) {
+    if (!('speechSynthesis' in window)) return;
     const synth = window.speechSynthesis;
     const go = () => {
       synth.cancel();

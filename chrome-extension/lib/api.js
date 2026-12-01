@@ -35,12 +35,8 @@ function messageFor(status, body) {
   }
 }
 
-/**
- * Calls POST /api/translator/translate.
- * @returns {Promise<{originalText:string, translation:string, transliteration?:string,
- *                    sourceLang:string, targetLang:string, model:string}>}
- */
-export async function translate(text, sourceLang = 'auto') {
+/** POSTs JSON to the API with Basic auth; returns the raw Response (throws ApiError on failure). */
+async function post(path, payload, accept) {
   const settings = await getSettings();
   if (!settings.password) {
     throw new ApiError('Set your API username and password in the extension options first.', 0);
@@ -49,15 +45,16 @@ export async function translate(text, sourceLang = 'auto') {
 
   let res;
   try {
-    res = await fetch(`${base}/api/translator/translate`, {
+    res = await fetch(`${base}${path}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        Accept: accept,
         Authorization: `Basic ${base64Utf8(`${settings.username}:${settings.password}`)}`,
         // Prevents the browser's native Basic-auth pop-up on 401
         'X-Requested-With': 'XMLHttpRequest',
       },
-      body: JSON.stringify({ text, sourceLang }),
+      body: JSON.stringify(payload),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (err) {
@@ -67,14 +64,33 @@ export async function translate(text, sourceLang = 'auto') {
     throw new ApiError(`Cannot reach the API at ${base}. Is the backend running?`, 0);
   }
 
-  let body = null;
-  try {
-    body = await res.json();
-  } catch {
-    /* non-JSON body */
-  }
   if (!res.ok) {
+    let body = null;
+    try {
+      body = await res.json();
+    } catch {
+      /* non-JSON body */
+    }
     throw new ApiError(messageFor(res.status, body), res.status);
   }
-  return body;
+  return res;
+}
+
+/**
+ * Calls POST /api/translator/translate.
+ * @returns {Promise<{originalText:string, translation:string, transliteration?:string,
+ *                    sourceLang:string, targetLang:string, model:string}>}
+ */
+export async function translate(text, sourceLang = 'auto') {
+  const res = await post('/api/translator/translate', { text, sourceLang }, 'application/json');
+  return res.json();
+}
+
+/**
+ * Calls POST /api/translator/speech (Gemini text-to-speech).
+ * @returns {Promise<ArrayBuffer>} WAV audio
+ */
+export async function speech(text) {
+  const res = await post('/api/translator/speech', { text }, 'audio/wav, application/json');
+  return res.arrayBuffer();
 }
