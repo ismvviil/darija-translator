@@ -1,0 +1,106 @@
+{
+  "info": {
+    "name": "Darija Translator API",
+    "description": "LLM-powered RESTful web service translating text into Moroccan Darija. Set the collection variables `user` and `password` to the APP_USER / APP_PASSWORD configured in backend/.env.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      { "key": "username", "value": "{{user}}", "type": "string" },
+      { "key": "password", "value": "{{password}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "user", "value": "admin" },
+    { "key": "password", "value": "change-me" }
+  ],
+  "item": [
+    {
+      "name": "Health check",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "GET",
+        "url": "{{baseUrl}}/actuator/health"
+      }
+    },
+    {
+      "name": "Translate (POST)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('has a Darija translation', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.translation).to.be.a('string').and.not.empty;",
+              "  pm.expect(body.targetLang).to.eql('Darija');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"Good morning, how are you today?\",\n  \"sourceLang\": \"en\"\n}"
+        },
+        "url": "{{baseUrl}}/api/translator/translate"
+      }
+    },
+    {
+      "name": "Translate (GET)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/translator/translate?text=Where is the train station?",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "translator", "translate"],
+          "query": [{ "key": "text", "value": "Where is the train station?" }]
+        }
+      }
+    },
+    {
+      "name": "Unauthorized (no credentials)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('status is 401', () => pm.response.to.have.status(401));"]
+          }
+        }
+      ],
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{ \"text\": \"Hello\" }" },
+        "url": "{{baseUrl}}/api/translator/translate"
+      }
+    },
+    {
+      "name": "Bad request (blank text)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('status is 400', () => pm.response.to.have.status(400));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{ \"text\": \"   \" }" },
+        "url": "{{baseUrl}}/api/translator/translate"
+      }
+    }
+  ]
+}
