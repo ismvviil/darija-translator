@@ -13,6 +13,11 @@ gemini:
   temperature: 0.3
   timeout: 30s
 
+app:
+  security:
+    username: ${APP_USER:admin}
+    password: ${APP_PASSWORD:}
+
 server:
   port: ${PORT:8080}
 
