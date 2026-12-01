@@ -1,0 +1,144 @@
+package ma.darija.translator.api;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import ma.darija.translator.api.dto.TranslationResponse;
+import ma.darija.translator.gemini.GeminiException;
+import ma.darija.translator.gemini.GeminiNotConfiguredException;
+import ma.darija.translator.security.JsonAuthenticationEntryPoint;
+import ma.darija.translator.security.SecurityConfig;
+import ma.darija.translator.service.TranslationService;
+
+@WebMvcTest(controllers = TranslatorResource.class,
+        properties = {"app.security.username=tester", "app.security.password=secret"})
+@Import({SecurityConfig.class, JsonAuthenticationEntryPoint.class, GlobalExceptionHandler.class})
+class TranslatorResourceTest {
+
+    private static final String URL = "/api/translator/translate";
+
+    @Autowired
+    MockMvc mvc;
+
+    @MockitoBean
+    TranslationService translationService;
+
+    private static TranslationResponse sample() {
+        return new TranslationResponse("Good morning", "صباح الخير", "sba7 lkhir", "en", "Darija", "gemini-test");
+    }
+
+    @Test
+    void rejectsRequestWithoutCredentials() throws Exception {
+        mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"hi\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, containsString("Basic")))
+                .andExpect(jsonPath("$.status").value(401));
+        verifyNoInteractions(translationService);
+    }
+
+    @Test
+    void omitsBasicChallengeForAjaxCallers() throws Exception {
+        mvc.perform(post(URL).header("X-Requested-With", "XMLHttpRequest")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"hi\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist(HttpHeaders.WWW_AUTHENTICATE));
+    }
+
+    @Test
+    void rejectsWrongPassword() throws Exception {
+        mvc.perform(post(URL).with(httpBasic("tester", "wrong"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"hi\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void translatesWithPost() throws Exception {
+        given(translationService.translate(eq("Good morning"), eq("en"))).willReturn(sample());
+
+        mvc.perform(post(URL).with(httpBasic("tester", "secret"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Good morning\",\"sourceLang\":\"en\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.translation").value("صباح الخير"))
+                .andExpect(jsonPath("$.transliteration").value("sba7 lkhir"))
+                .andExpect(jsonPath("$.targetLang").value("Darija"));
+    }
+
+    @Test
+    void translatesWithGet() throws Exception {
+        given(translationService.translate(eq("Good morning"), any())).willReturn(sample());
+
+        mvc.perform(get(URL).param("text", "Good morning").with(httpBasic("tester", "secret")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.translation").value("صباح الخير"));
+    }
+
+    @Test
+    void rejectsBlankTextInBody() throws Exception {
+        mvc.perform(post(URL).with(httpBasic("tester", "secret"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"   \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details[0]").value(containsString("text")));
+        verifyNoInteractions(translationService);
+    }
+
+    @Test
+    void rejectsBlankTextInQuery() throws Exception {
+        mvc.perform(get(URL).param("text", "").with(httpBasic("tester", "secret")))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(translationService);
+    }
+
+    @Test
+    void rejectsMalformedJson() throws Exception {
+        mvc.perform(post(URL).with(httpBasic("tester", "secret"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{not json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Malformed JSON body"));
+    }
+
+    @Test
+    void mapsGeminiFailureToBadGateway() throws Exception {
+        given(translationService.translate(any(), any())).willThrow(new GeminiException("boom", 500));
+
+        mvc.perform(post(URL).with(httpBasic("tester", "secret"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"hi\"}"))
+                .andExpect(status().isBadGateway());
+    }
+
+    @Test
+    void mapsGeminiQuotaToTooManyRequests() throws Exception {
+        given(translationService.translate(any(), any())).willThrow(new GeminiException("quota", 429));
+
+        mvc.perform(post(URL).with(httpBasic("tester", "secret"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"hi\"}"))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void mapsMissingApiKeyToServiceUnavailable() throws Exception {
+        given(translationService.translate(any(), any())).willThrow(new GeminiNotConfiguredException());
+
+        mvc.perform(post(URL).with(httpBasic("tester", "secret"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"hi\"}"))
+                .andExpect(status().isServiceUnavailable());
+    }
+}
