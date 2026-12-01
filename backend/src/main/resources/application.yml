@@ -7,6 +7,12 @@ spring:
       - optional:file:.env[.properties]
       - optional:file:backend/.env[.properties]
 
+gemini:
+  api-key: ${GEMINI_API_KEY:}
+  model: ${GEMINI_MODEL:gemini-2.5-flash}
+  temperature: 0.3
+  timeout: 30s
+
 server:
   port: ${PORT:8080}
 
