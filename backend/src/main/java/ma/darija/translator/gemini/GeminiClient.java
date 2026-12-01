@@ -1,5 +1,6 @@
 package ma.darija.translator.gemini;
 
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
@@ -15,9 +16,11 @@ import ma.darija.translator.gemini.GeminiModels.Content;
 import ma.darija.translator.gemini.GeminiModels.GenerateContentRequest;
 import ma.darija.translator.gemini.GeminiModels.GenerateContentResponse;
 import ma.darija.translator.gemini.GeminiModels.GenerationConfig;
+import ma.darija.translator.gemini.GeminiModels.InlineData;
 
 /**
- * Thin HTTP client for the Gemini {@code models/{model}:generateContent} endpoint.
+ * Thin HTTP client for the Gemini {@code models/{model}:generateContent} endpoint
+ * (text generation and text-to-speech).
  */
 @Component
 public class GeminiClient {
@@ -40,11 +43,7 @@ public class GeminiClient {
      * @param responseSchema    optional JSON schema (Gemini OpenAPI subset) to force a JSON answer
      */
     public String generate(String systemInstruction, String userText, Map<String, Object> responseSchema) {
-        if (!properties.hasApiKey()) {
-            throw new GeminiNotConfiguredException();
-        }
-
-        var config = new GenerationConfig(
+        var config = GenerationConfig.text(
                 properties.temperature(),
                 responseSchema != null ? MediaType.APPLICATION_JSON_VALUE : null,
                 responseSchema);
@@ -53,17 +52,53 @@ public class GeminiClient {
                 List.of(Content.user(userText)),
                 config);
 
+        String text = call(properties.model(), request).firstText();
+        if (text == null || text.isBlank()) {
+            throw new GeminiException("Gemini returned no text", 0);
+        }
+        return text;
+    }
+
+    /**
+     * Converts text to speech with the configured Gemini TTS model.
+     *
+     * @param prompt the text to read, optionally prefixed with style directions
+     * @return a playable WAV file
+     */
+    public byte[] synthesize(String prompt) {
+        var request = new GenerateContentRequest(
+                null,
+                List.of(Content.user(prompt)),
+                GenerationConfig.audio(properties.ttsVoice()));
+
+        InlineData audio = call(properties.ttsModel(), request).firstInlineData();
+        if (audio == null) {
+            throw new GeminiException("Gemini returned no audio", 0);
+        }
+        byte[] bytes = Base64.getDecoder().decode(audio.data());
+        return WavEncoder.ensureWav(bytes, audio.mimeType());
+    }
+
+    public String model() {
+        return properties.model();
+    }
+
+    private GenerateContentResponse call(String model, GenerateContentRequest request) {
+        if (!properties.hasApiKey()) {
+            throw new GeminiNotConfiguredException();
+        }
         GenerateContentResponse response;
         try {
             response = restClient.post()
-                    .uri("/models/{model}:generateContent", properties.model())
+                    .uri("/models/{model}:generateContent", model)
                     .header("x-goog-api-key", properties.apiKey())
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(request)
                     .retrieve()
                     .body(GenerateContentResponse.class);
         } catch (RestClientResponseException e) {
-            log.warn("Gemini returned HTTP {}: {}", e.getStatusCode().value(), e.getResponseBodyAsString());
+            log.warn("Gemini ({}) returned HTTP {}: {}", model, e.getStatusCode().value(),
+                    e.getResponseBodyAsString());
             throw new GeminiException("Gemini API error (HTTP " + e.getStatusCode().value() + ")",
                     e.getStatusCode().value());
         } catch (ResourceAccessException e) {
@@ -76,14 +111,6 @@ public class GeminiClient {
         if (response.promptFeedback() != null && response.promptFeedback().blockReason() != null) {
             throw new GeminiException("Gemini blocked the request: " + response.promptFeedback().blockReason(), 0);
         }
-        String text = response.firstText();
-        if (text == null || text.isBlank()) {
-            throw new GeminiException("Gemini returned no text", 0);
-        }
-        return text;
-    }
-
-    public String model() {
-        return properties.model();
+        return response;
     }
 }

@@ -35,7 +35,7 @@ class GeminiTranslationServiceTest {
     private GeminiTranslationService serviceWithKey(String apiKey) {
         RestClient.Builder builder = RestClient.builder().baseUrl(BASE);
         server = MockRestServiceServer.bindTo(builder).build();
-        var props = new GeminiProperties(apiKey, "gemini-test", BASE, 0.3, Duration.ofSeconds(5));
+        var props = new GeminiProperties(apiKey, "gemini-test", BASE, 0.3, Duration.ofSeconds(5), "tts-test", "Kore");
         var client = new GeminiClient(builder.build(), props);
         return new GeminiTranslationService(client, JsonMapper.builder().build());
     }
