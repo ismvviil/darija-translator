@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: darija-translator
+  config:
+    # Load secrets from a git-ignored .env file (works whether started from backend/ or the repo root)
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:backend/.env[.properties]
+
+server:
+  port: ${PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
