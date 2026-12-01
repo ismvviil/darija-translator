@@ -23,7 +23,7 @@ An **LLM-powered RESTful web service** that translates text from any language (E
     (voice-to-voice) and **read aloud**
   - 🐘 **PHP** web client — translate and read aloud; credentials stay on the PHP server
   - 🐍 **Python** client — command-line tool and Tkinter desktop app, with read aloud
-  - 📱 **React Native** (Expo) mobile app — *planned*
+  - 📱 **React Native** (Expo SDK 58) mobile app — translation and read aloud, runs in Expo Go
 
 ## Architecture
 
@@ -58,7 +58,7 @@ UML diagrams (class, deployment, sequence) — *coming soon in `docs/uml/`*.
 | Extension | Chrome Manifest V3 (side panel, context menu, content script, offscreen audio), vanilla JS, Web Speech API |
 | PHP client | PHP 8.1+ (built-in HTTP streams; cURL used if available) |
 | Python client | Python 3, `requests`, Tkinter |
-| Mobile | React Native (Expo, TypeScript) |
+| Mobile | React Native 0.88, Expo SDK 58, TypeScript (`expo-audio`, `expo-speech`, `expo-secure-store`) |
 
 ## Repository layout
 
@@ -156,6 +156,57 @@ python -m unittest                          # tests (no server needed)
 Windows consoles don't shape or right-align Arabic text; use the transliteration line or the
 desktop window. Stopping playback (**Stop** button) is supported on Windows only.
 
+### 6. Run the mobile app (Expo Go)
+
+Requires Node.js 22+ and the **Expo Go** app. The project targets **Expo SDK 58** (the version
+supported by Expo Go 58 on the iOS App Store when it was built; iOS Expo Go only runs the latest SDK).
+The phone and the PC must be on the **same Wi-Fi**.
+
+1. On iOS, Expo Go only opens a project when the CLI and the app use the **same (free) Expo account**:
+   run `npx expo login`, and sign in inside Expo Go (account icon, top right).
+2. Allow the two ports through Windows Firewall (see below).
+3. Start the backend, then:
+   ```bash
+   cd mobile
+   npm install
+   npx expo start --lan
+   ```
+4. Scan the QR code with the iPhone **Camera** app. Allow **Local Network** access if iOS asks.
+5. In the app's settings, enter `APP_USER` / `APP_PASSWORD`, tap **Test connection** (uses no Gemini
+   quota), then **Save**.
+
+The app calls the backend on the **PC's LAN IP**, detected from the Expo dev server (never
+`localhost`); you can override it in the settings. **Read aloud** plays the backend's Gemini audio
+and falls back to the phone's Arabic voice if that fails. **Voice input** isn't available in Expo Go
+without a development build; use the Chrome extension for it.
+
+`npm test` (API client with a fake `fetch`) and `npm run typecheck` need no server.
+
+#### Windows Firewall (ports 8080 and 8081)
+
+Run in **PowerShell as Administrator**, on a network you trust (e.g. your home Wi-Fi). Replace
+`Wi-Fi` if your adapter has another name.
+
+```powershell
+# Mark the trusted Wi-Fi as Private
+Set-NetConnectionProfile -InterfaceAlias "Wi-Fi" -NetworkCategory Private
+
+# Allow only devices on the local subnet: 8080 = backend, 8081 = Expo (Metro)
+New-NetFirewallRule -DisplayName "Darija backend 8080" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8080 -Profile Private -RemoteAddress LocalSubnet
+New-NetFirewallRule -DisplayName "Darija Expo 8081" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8081 -Profile Private -RemoteAddress LocalSubnet
+
+# To remove the rules later
+Remove-NetFirewallRule -DisplayName "Darija backend 8080", "Darija Expo 8081"
+```
+
+> The API uses plain HTTP: on the network, the Basic-auth password is **not encrypted**. Use only a
+> trusted Wi-Fi, with a password you don't use anywhere else (put HTTPS in front for real deployments).
+
+**If the phone can't connect:** open `http://<PC LAN IP>:8080/actuator/health` in Safari (it should
+show `UP`). Find the IP with `ipconfig`. Guest or school networks often block device-to-device
+traffic; a home router or a PC hotspot avoids that. Expo's `--tunnel` mode doesn't help here: it
+doesn't forward the backend's port 8080.
+
 ## Gemini free-tier limits
 
 The free tier has small **per-day, per-model** request limits (observed in December 2026: 20/day for
@@ -163,7 +214,9 @@ The free tier has small **per-day, per-model** request limits (observed in Decem
 **429** until the quota resets. Each translation and each new audio clip costs one request; repeated
 ones are often served from a cache. The extension's live mode sends a request for each new text
 selection, so turn it off when you don't need it. Check your limits at
-<https://ai.dev/rate-limit>. The models can be changed with `GEMINI_MODEL` / `GEMINI_TTS_MODEL`.
+<https://ai.dev/rate-limit>. The models can be changed with `GEMINI_MODEL` / `GEMINI_TTS_MODEL`;
+for example, `GEMINI_MODEL=gemini-3.5-flash-lite` has its own quota and works for development.
+(`gemini-2.5-flash-lite` is no longer available to new users.) Restart the backend after a change.
 
 ## API reference
 

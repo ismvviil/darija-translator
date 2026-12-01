@@ -28,7 +28,12 @@ deliberately use **Spring Boot + Spring MVC**, and **Spring Security HTTP Basic*
   `src/TranslatorClient.php` (cURL if loaded, else HTTP streams), `config.local.php` (git-ignored)
 - `clients/python/` — `translator_client.py` (API class), `cli.py`, `gui.py` (Tkinter; network calls in a
   worker thread, UI only touched from the main thread), `audio.py` (winsound / afplay / aplay)
-- `mobile/` — Expo React Native app
+- `mobile/` — Expo **SDK 58** app (TypeScript, no router; runs in Expo Go on iOS, so no custom native code):
+  `src/api.ts` (pure TS, tested with Node — keep it free of native imports and non-erasable TS syntax),
+  `src/settings.ts` (SecureStore + LAN IP detection from Expo `hostUri`), `src/readAloud.ts`
+  (Gemini WAV via expo-audio, expo-speech fallback), `src/screens/`. No voice input by design.
+  Expo APIs change every SDK: check the installed types or `https://docs.expo.dev/versions/v58.0.0/`;
+  add packages with `npx expo install`.
 - `docs/api/` — Postman collection, `requests.http`
 
 ## Commands
@@ -49,6 +54,11 @@ php -l clients/php/public/index.php           # syntax check
 # Python client (run from clients/python/, venv in .venv, config in .env)
 python -m unittest                            # mocked, no server or quota needed
 python cli.py "Hello"                         # live call
+
+# mobile (run from mobile/)
+npm test && npm run typecheck                 # fake fetch, no server or quota needed
+npx expo-doctor
+npx expo start --lan                          # phone on the same Wi-Fi, ports 8080 + 8081 open
 ```
 
 ## Configuration & secrets
@@ -72,6 +82,8 @@ python cli.py "Hello"                         # live call
 
 - **Gemini free tier is tiny** (seen 2026-12-01: 20 req/day `gemini-2.5-flash`, 10/day
   `gemini-3.8-flash-tts`). Don't spend it on tests: use mocks/stubs and ask before running live calls.
+  Development uses `GEMINI_MODEL=gemini-3.5-flash-lite` in `backend/.env` (`gemini-2.5-flash-lite` returns
+  404 for new users). **Switch back to `gemini-2.5-flash` before recording the demo.**
 
 - On Windows PowerShell 5.1, `Set-Content -Encoding utf8` writes a BOM which breaks `javac` — edit files with the editor tools instead.
 - On PowerShell 5.1, `git commit -m` with embedded double quotes is mangled — commit via Bash heredoc (`git commit -F -`).
