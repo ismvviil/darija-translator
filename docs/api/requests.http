@@ -32,6 +32,13 @@ Content-Type: application/json
 GET {{baseUrl}}/api/translator/translate?text=Where%20is%20the%20train%20station%3F
 Authorization: Basic {{user}} {{password}}
 
+### Read aloud (returns audio/wav)
+POST {{baseUrl}}/api/translator/speech
+Authorization: Basic {{user}} {{password}}
+Content-Type: application/json
+
+{ "text": "صباح الخير، لباس عليك اليوم؟" }
+
 ### Expect 401: no credentials
 POST {{baseUrl}}/api/translator/translate
 Content-Type: application/json

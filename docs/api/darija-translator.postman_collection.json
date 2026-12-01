@@ -66,6 +66,27 @@
       }
     },
     {
+      "name": "Read aloud (speech)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('returns WAV audio', () => pm.response.to.have.header('Content-Type', 'audio/wav'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{ \"text\": \"صباح الخير، لباس عليك اليوم؟\" }" },
+        "url": "{{baseUrl}}/api/translator/speech"
+      }
+    },
+    {
       "name": "Unauthorized (no credentials)",
       "event": [
         {
