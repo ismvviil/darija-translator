@@ -48,7 +48,17 @@ An **LLM-powered RESTful web service** that translates text from any language (E
                              └───────────────────┘
 ```
 
-UML class and deployment diagrams: see [`docs/uml/`](docs/uml/).
+## UML diagrams
+
+Both diagrams are simplified to the main classes and nodes ([sources](docs/uml/)).
+
+### Class diagram (backend)
+
+![UML class diagram of the backend](docs/uml/class-diagram.png)
+
+### Deployment diagram (server vs. clients)
+
+![UML deployment diagram](docs/uml/deployment-diagram.png)
 
 ### Differences from the assignment
 
