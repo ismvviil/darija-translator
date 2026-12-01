@@ -23,7 +23,7 @@ An **LLM-powered RESTful web service** that translates text from any language (E
     (voice-to-voice) and **read aloud**
   - 🐘 **PHP** web client — translate and read aloud; credentials stay on the PHP server
   - 🐍 **Python** client — command-line tool and Tkinter desktop app, with read aloud
-  - 📱 **React Native** (Expo SDK 58) mobile app — translation and read aloud, runs in Expo Go
+  - 📱 **React Native** (Expo SDK 58) app — translation and read aloud, in the browser or Expo Go
 
 ## Architecture
 
@@ -58,7 +58,7 @@ UML diagrams (class, deployment, sequence) — *coming soon in `docs/uml/`*.
 | Extension | Chrome Manifest V3 (side panel, context menu, content script, offscreen audio), vanilla JS, Web Speech API |
 | PHP client | PHP 8.1+ (built-in HTTP streams; cURL used if available) |
 | Python client | Python 3, `requests`, Tkinter |
-| Mobile | React Native 0.88, Expo SDK 58, TypeScript (`expo-audio`, `expo-speech`, `expo-secure-store`) |
+| Mobile | React Native 0.88, Expo SDK 58 (+ Expo Web), TypeScript (`expo-audio`, `expo-secure-store`) |
 
 ## Repository layout
 
@@ -156,56 +156,45 @@ python -m unittest                          # tests (no server needed)
 Windows consoles don't shape or right-align Arabic text; use the transliteration line or the
 desktop window. Stopping playback (**Stop** button) is supported on Windows only.
 
-### 6. Run the mobile app (Expo Go)
+### 6. Run the mobile app (React Native + Expo)
 
-Requires Node.js 22+ and the **Expo Go** app. The project targets **Expo SDK 58** (the version
-supported by Expo Go 58 on the iOS App Store when it was built; iOS Expo Go only runs the latest SDK).
-The phone and the PC must be on the **same Wi-Fi**.
+One screen: type text, **Translate to Darija**, **Read aloud**. The same code runs in the browser
+(Expo Web) and in Expo Go (Expo SDK 58). There is no voice input on mobile; use the Chrome extension.
 
-1. On iOS, Expo Go only opens a project when the CLI and the app use the **same (free) Expo account**:
-   run `npx expo login`, and sign in inside Expo Go (account icon, top right).
-2. Allow the two ports through Windows Firewall (see below).
-3. Start the backend, then:
-   ```bash
-   cd mobile
-   npm install
-   npx expo start --lan
-   ```
-4. Scan the QR code with the iPhone **Camera** app. Allow **Local Network** access if iOS asks.
-5. In the app's settings, enter `APP_USER` / `APP_PASSWORD`, tap **Test connection** (uses no Gemini
-   quota), then **Save**.
+#### In the browser (used for the demo)
 
-The app calls the backend on the **PC's LAN IP**, detected from the Expo dev server (never
-`localhost`); you can override it in the settings. **Read aloud** plays the backend's Gemini audio
-and falls back to the phone's Arabic voice if that fails. **Voice input** isn't available in Expo Go
-without a development build; use the Chrome extension for it.
+Requires Node.js 22+. With the backend running:
+
+```bash
+cd mobile
+npm install
+npx expo start --web        # opens http://localhost:8081
+```
+
+On first launch, enter `APP_USER` / `APP_PASSWORD` in the settings panel (saved automatically), then
+**Hide settings**. The default API URL is `http://localhost:8080`, and the backend's CORS settings
+allow the Expo web origin (`http://localhost:8081`). In the browser the settings, password included,
+are kept unencrypted in `localStorage` (on a phone they use secure storage).
 
 `npm test` (API client with a fake `fetch`) and `npm run typecheck` need no server.
 
-#### Windows Firewall (ports 8080 and 8081)
+#### Optional: on an iPhone with Expo Go
 
-Run in **PowerShell as Administrator**, on a network you trust (e.g. your home Wi-Fi). Replace
-`Wi-Fi` if your adapter has another name.
+1. PC and phone on the **same Wi-Fi**. On iOS, run `npx expo login` and sign in to Expo Go with the
+   **same (free) Expo account**.
+2. In **PowerShell as Administrator**, on a trusted network only (adjust `Wi-Fi` if needed):
 
-```powershell
-# Mark the trusted Wi-Fi as Private
-Set-NetConnectionProfile -InterfaceAlias "Wi-Fi" -NetworkCategory Private
+   ```powershell
+   Set-NetConnectionProfile -InterfaceAlias "Wi-Fi" -NetworkCategory Private
+   New-NetFirewallRule -DisplayName "Darija backend 8080" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8080 -Profile Private -RemoteAddress LocalSubnet
+   New-NetFirewallRule -DisplayName "Darija Expo 8081" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8081 -Profile Private -RemoteAddress LocalSubnet
+   # remove later: Remove-NetFirewallRule -DisplayName "Darija backend 8080", "Darija Expo 8081"
+   ```
 
-# Allow only devices on the local subnet: 8080 = backend, 8081 = Expo (Metro)
-New-NetFirewallRule -DisplayName "Darija backend 8080" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8080 -Profile Private -RemoteAddress LocalSubnet
-New-NetFirewallRule -DisplayName "Darija Expo 8081" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8081 -Profile Private -RemoteAddress LocalSubnet
+3. Run `npx expo start --lan` and scan the QR code with the Camera app.
 
-# To remove the rules later
-Remove-NetFirewallRule -DisplayName "Darija backend 8080", "Darija Expo 8081"
-```
-
-> The API uses plain HTTP: on the network, the Basic-auth password is **not encrypted**. Use only a
-> trusted Wi-Fi, with a password you don't use anywhere else (put HTTPS in front for real deployments).
-
-**If the phone can't connect:** open `http://<PC LAN IP>:8080/actuator/health` in Safari (it should
-show `UP`). Find the IP with `ipconfig`. Guest or school networks often block device-to-device
-traffic; a home router or a PC hotspot avoids that. Expo's `--tunnel` mode doesn't help here: it
-doesn't forward the backend's port 8080.
+On the phone, `localhost` would be the phone itself, so the app automatically uses the **PC's LAN
+IP** instead. The API uses plain HTTP: the password is not encrypted on the network.
 
 ## Gemini free-tier limits
 

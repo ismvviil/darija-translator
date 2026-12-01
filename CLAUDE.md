@@ -28,12 +28,12 @@ deliberately use **Spring Boot + Spring MVC**, and **Spring Security HTTP Basic*
   `src/TranslatorClient.php` (cURL if loaded, else HTTP streams), `config.local.php` (git-ignored)
 - `clients/python/` — `translator_client.py` (API class), `cli.py`, `gui.py` (Tkinter; network calls in a
   worker thread, UI only touched from the main thread), `audio.py` (winsound / afplay / aplay)
-- `mobile/` — Expo **SDK 58** app (TypeScript, no router; runs in Expo Go on iOS, so no custom native code):
-  `src/api.ts` (pure TS, tested with Node — keep it free of native imports and non-erasable TS syntax),
-  `src/settings.ts` (SecureStore + LAN IP detection from Expo `hostUri`), `src/readAloud.ts`
-  (Gemini WAV via expo-audio, expo-speech fallback), `src/screens/`. No voice input by design.
-  Expo APIs change every SDK: check the installed types or `https://docs.expo.dev/versions/v58.0.0/`;
-  add packages with `npx expo install`.
+- `mobile/` — deliberately **minimal** Expo **SDK 58** app (one screen in `App.tsx`: translate + read aloud).
+  Primary target is **Expo Web**; must stay Expo Go compatible (no custom native code). `src/api.ts`
+  (pure TS, tested with Node — no native imports or non-erasable TS syntax), `src/settings.ts`
+  (localStorage on web, SecureStore on phone; default URL `http://localhost:8080`, PC LAN IP on a phone),
+  `src/readAloud.ts` (Gemini WAV: Blob URL on web, cache file on phone). No voice input, no extra
+  features. Check APIs against installed types / SDK 58 docs; add packages with `npx expo install`.
 - `docs/api/` — Postman collection, `requests.http`
 
 ## Commands
@@ -58,7 +58,8 @@ python cli.py "Hello"                         # live call
 # mobile (run from mobile/)
 npm test && npm run typecheck                 # fake fetch, no server or quota needed
 npx expo-doctor
-npx expo start --lan                          # phone on the same Wi-Fi, ports 8080 + 8081 open
+npx expo start --web                          # browser, http://localhost:8081
+npx expo start --lan                          # optional: phone, ports 8080 + 8081 open
 ```
 
 ## Configuration & secrets
