@@ -68,6 +68,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                   placeholder="Type or paste your text…"><?= e($text) ?></textarea>
 
         <button type="submit" class="primary" id="submitBtn">Translate to Darija</button>
+        <div id="loader" hidden>
+            <div class="logo-loader" role="status" aria-label="Translating…">
+              <img src="./logo-1a-red.png" alt=""><img src="./logo-1b-blue.png" alt=""><img src="./logo-1c-green.png" alt="">
+              <div class="road"></div>
+            </div>
+        </div>
     </form>
 
     <?php if ($error !== null): ?>

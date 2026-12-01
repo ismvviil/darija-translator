@@ -6,6 +6,7 @@ const textArea = document.getElementById('text');
 form.addEventListener('submit', () => {
   submitBtn.disabled = true;
   submitBtn.textContent = 'Translating…';
+  document.getElementById('loader').hidden = false;
 });
 textArea.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) form.requestSubmit();

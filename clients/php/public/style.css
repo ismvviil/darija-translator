@@ -40,4 +40,22 @@ button.primary { background: var(--red); border-color: var(--red); color: #fff; 
 .transliteration { font-style: italic; margin: 4px 0 12px; white-space: pre-wrap; }
 .actions { display: flex; gap: 8px; }
 .error { background: var(--error-bg); color: var(--error-text); border-radius: 8px; padding: 10px 12px; }
+/* Logo loader. Motion keyframes adapted from Uiverse.io by vinodjangid07 -
+   https://uiverse.io/vinodjangid07/popular-owl-27 (MIT License, Copyright (c) vinodjangid07 (Vinod Jangid)).
+   The truck is replaced by the three Darija logos; the road is theme-aware (no white border in dark mode). */
+.logo-loader { width: 200px; height: 64px; position: relative; overflow: hidden; display: flex;
+  align-items: flex-end; justify-content: center; gap: 10px; padding-bottom: 8px; margin: 0 auto; }
+.logo-loader img { width: 36px; height: 36px; animation: logoLoaderMotion 1s linear infinite; }
+.logo-loader img:nth-child(2) { animation-delay: -.33s; }
+.logo-loader img:nth-child(3) { animation-delay: -.66s; }
+.logo-loader .road { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 3px;
+  background: currentColor; opacity: .45; }
+.logo-loader .road::before, .logo-loader .road::after { content: ""; position: absolute; top: 0; height: 100%;
+  border-radius: 3px; background: currentColor; border-left: 10px solid var(--card);
+  animation: logoLoaderRoad 1.4s linear infinite; }
+.logo-loader .road::before { width: 20px; right: -50%; }
+.logo-loader .road::after { width: 10px; right: -65%; border-left-width: 4px; }
+@keyframes logoLoaderMotion { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+@keyframes logoLoaderRoad { from { transform: translateX(0); } to { transform: translateX(-350px); } }
+#loader { color: var(--muted); }
 [hidden] { display: none !important; }

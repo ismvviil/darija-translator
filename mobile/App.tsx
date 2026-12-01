@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { MAX_LENGTH, translate, type Settings, type Translation } from './src/api';
+import { LogoLoader } from './src/LogoLoader';
 import { readAloud } from './src/readAloud';
 import { DEFAULT_URL, EMPTY_SETTINGS, loadSettings, saveSettings } from './src/settings';
 
@@ -114,6 +115,8 @@ export default function App() {
               onPress={onTranslate}
             />
           </View>
+
+          {busy === 'translate' && <LogoLoader />}
 
           {error !== '' && <Text style={styles.error}>{error}</Text>}
 
