@@ -34,7 +34,8 @@ deliberately use **Spring Boot + Spring MVC**, and **Spring Security HTTP Basic*
   (localStorage on web, SecureStore on phone; default URL `http://localhost:8080`, PC LAN IP on a phone),
   `src/readAloud.ts` (Gemini WAV: Blob URL on web, cache file on phone). No voice input, no extra
   features. Check APIs against installed types / SDK 58 docs; add packages with `npx expo install`.
-- `docs/api/` — Postman collection, `requests.http`
+- `docs/` — `api/` (Postman, `requests.http`), `screenshots/`, `uml/` (class + deployment diagram specs; update them
+  when backend classes or the topology change)
 
 ## Commands
 
