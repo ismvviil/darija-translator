@@ -13,6 +13,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param baseUrl     base URL of the Generative Language API
  * @param temperature sampling temperature (low = more literal translation)
  * @param timeout     read timeout for a single generation call
+ * @param ttsModel    Gemini text-to-speech model used for "read aloud"
+ * @param ttsVoice    prebuilt Gemini voice name (e.g. Kore, Puck, Charon)
  */
 @ConfigurationProperties("gemini")
 public record GeminiProperties(
@@ -20,7 +22,9 @@ public record GeminiProperties(
         @DefaultValue("gemini-2.5-flash") String model,
         @DefaultValue("https://generativelanguage.googleapis.com/v1beta") String baseUrl,
         @DefaultValue("0.3") double temperature,
-        @DefaultValue("30s") Duration timeout) {
+        @DefaultValue("30s") Duration timeout,
+        @DefaultValue("gemini-3.8-flash-tts") String ttsModel,
+        @DefaultValue("Kore") String ttsVoice) {
 
     public boolean hasApiKey() {
         return apiKey != null && !apiKey.isBlank();

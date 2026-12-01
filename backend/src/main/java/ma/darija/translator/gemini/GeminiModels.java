@@ -37,14 +37,44 @@ public final class GeminiModels {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Part(String text) {
+    public record Part(String text, InlineData inlineData) {
+
+        public Part(String text) {
+            this(text, null);
+        }
+    }
+
+    /** Binary payload (e.g. generated audio), base64-encoded. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record InlineData(String mimeType, String data) {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record GenerationConfig(
             Double temperature,
             String responseMimeType,
-            Map<String, Object> responseSchema) {
+            Map<String, Object> responseSchema,
+            List<String> responseModalities,
+            SpeechConfig speechConfig) {
+
+        public static GenerationConfig text(Double temperature, String responseMimeType,
+                Map<String, Object> responseSchema) {
+            return new GenerationConfig(temperature, responseMimeType, responseSchema, null, null);
+        }
+
+        public static GenerationConfig audio(String voiceName) {
+            return new GenerationConfig(null, null, null, List.of("AUDIO"),
+                    new SpeechConfig(new VoiceConfig(new PrebuiltVoiceConfig(voiceName))));
+        }
+    }
+
+    public record SpeechConfig(VoiceConfig voiceConfig) {
+    }
+
+    public record VoiceConfig(PrebuiltVoiceConfig prebuiltVoiceConfig) {
+    }
+
+    public record PrebuiltVoiceConfig(String voiceName) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -66,6 +96,22 @@ public final class GeminiModels {
                 }
             });
             return sb.isEmpty() ? null : sb.toString();
+        }
+
+        /** First inline binary part of the first candidate, or {@code null}. */
+        public InlineData firstInlineData() {
+            if (candidates == null || candidates.isEmpty()) {
+                return null;
+            }
+            Content content = candidates.getFirst().content();
+            if (content == null || content.parts() == null) {
+                return null;
+            }
+            return content.parts().stream()
+                    .map(Part::inlineData)
+                    .filter(d -> d != null && d.data() != null)
+                    .findFirst()
+                    .orElse(null);
         }
     }
 

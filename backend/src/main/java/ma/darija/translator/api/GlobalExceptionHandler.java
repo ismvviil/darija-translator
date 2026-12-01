@@ -5,6 +5,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
@@ -71,7 +72,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(GeminiException.class)
     ResponseEntity<ErrorResponse> handleGemini(GeminiException e, HttpServletRequest req) {
-        log.warn("Translation failed: {}", e.getMessage());
+        log.warn("Gemini call failed: {}", e.getMessage());
         if (e.getUpstreamStatus() == 429) {
             return build(HttpStatus.TOO_MANY_REQUESTS,
                     "The translation quota has been exceeded, please retry in a moment", req, List.of());
@@ -87,7 +88,9 @@ public class GlobalExceptionHandler {
 
     private static ResponseEntity<ErrorResponse> build(HttpStatus status, String message, HttpServletRequest req,
             List<String> details) {
+        // Preset Content-Type: errors are always JSON, even when the client only accepts audio/wav.
         return ResponseEntity.status(status)
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(ErrorResponse.of(status.value(), status.getReasonPhrase(), message, req.getRequestURI(), details));
     }
 }

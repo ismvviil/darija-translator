@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -26,6 +27,7 @@ import ma.darija.translator.gemini.GeminiException;
 import ma.darija.translator.gemini.GeminiNotConfiguredException;
 import ma.darija.translator.security.JsonAuthenticationEntryPoint;
 import ma.darija.translator.security.SecurityConfig;
+import ma.darija.translator.service.SpeechService;
 import ma.darija.translator.service.TranslationService;
 
 @WebMvcTest(controllers = TranslatorResource.class,
@@ -40,6 +42,9 @@ class TranslatorResourceTest {
 
     @MockitoBean
     TranslationService translationService;
+
+    @MockitoBean
+    SpeechService speechService;
 
     private static TranslationResponse sample() {
         return new TranslationResponse("Good morning", "صباح الخير", "sba7 lkhir", "en", "Darija", "gemini-test");
@@ -131,6 +136,40 @@ class TranslatorResourceTest {
         mvc.perform(post(URL).with(httpBasic("tester", "secret"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"hi\"}"))
                 .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void returnsSpeechAsWav() throws Exception {
+        byte[] wav = "RIFF....WAVE".getBytes();
+        given(speechService.speak("صباح الخير")).willReturn(wav);
+
+        mvc.perform(post("/api/translator/speech").with(httpBasic("tester", "secret"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"صباح الخير\"}"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_TYPE, "audio/wav"))
+                .andExpect(content().bytes(wav));
+    }
+
+    @Test
+    void speechRequiresAuthentication() throws Exception {
+        mvc.perform(post("/api/translator/speech")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"salam\"}"))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(speechService);
+    }
+
+    @Test
+    void speechErrorsAreJson() throws Exception {
+        mvc.perform(post("/api/translator/speech").with(httpBasic("tester", "secret"))
+                        .accept("audio/wav")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+
+        given(speechService.speak(any())).willThrow(new GeminiException("tts down", 500));
+        mvc.perform(post("/api/translator/speech").with(httpBasic("tester", "secret"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"salam\"}"))
+                .andExpect(status().isBadGateway());
     }
 
     @Test
