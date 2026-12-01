@@ -28,26 +28,47 @@ An **LLM-powered RESTful web service** that translates text from any language (E
 ## Architecture
 
 ```
- ┌──────────────────┐   ┌────────────┐   ┌──────────────┐   ┌──────────────────┐
- │ Chrome extension │   │ PHP client │   │ Python client│   │ React Native app │
- └────────┬─────────┘   └─────┬──────┘   └──────┬───────┘   └────────┬─────────┘
-          │      HTTPS/JSON + Basic auth        │                    │
-          └───────────────┬──────────────┬──────┴────────────────────┘
-                          ▼              ▼
-              ┌───────────────────────────────────────┐
-              │  Spring Boot backend (embedded Tomcat)│
-              │  SecurityConfig → TranslatorResource  │
-              │  → GeminiTranslationService           │
-              │  → GeminiClient                       │
-              └───────────────────┬───────────────────┘
-                                  │ REST (x-goog-api-key)
-                                  ▼
-                        ┌───────────────────┐
-                        │  Google Gemini API│
-                        └───────────────────┘
+ ┌──────────────────┐ ┌────────────┐ ┌───────────────┐ ┌──────────────────┐
+ │ Chrome extension │ │ PHP client │ │ Python client │ │ React Native app │
+ └────────┬─────────┘ └─────┬──────┘ └───────┬───────┘ └────────┬─────────┘
+          └─────────────────┴────────┬───────┴──────────────────┘
+                                     │ HTTP + Basic auth (JSON in; JSON or WAV out)
+                                     ▼
+                 ┌───────────────────────────────────────────┐
+                 │  Spring Boot backend (embedded Tomcat)    │
+                 │  SecurityConfig → TranslatorResource      │
+                 │  → GeminiTranslationService (translate)   │
+                 │  → GeminiSpeechService (read aloud)       │
+                 │  → GeminiClient                           │
+                 └─────────────────────┬─────────────────────┘
+                                       │ HTTPS (x-goog-api-key)
+                                       ▼
+                             ┌───────────────────┐
+                             │ Google Gemini API │
+                             └───────────────────┘
 ```
 
-UML diagrams (class, deployment, sequence) — *coming soon in `docs/uml/`*.
+UML class and deployment diagrams: see [`docs/uml/`](docs/uml/).
+
+### Differences from the assignment
+
+| Assignment | This project |
+|------------|--------------|
+| Jakarta RESTful Web Services (JAX-RS) | **Spring Boot** with Spring MVC (`@RestController`); the endpoint keeps the required names `TranslatorResource` / `translate()` |
+| Jakarta Authentication | **Spring Security**, HTTP Basic authentication |
+
+## Screenshots
+
+The extension and PHP screenshots show real translations. The Python window and the mobile app
+screenshots were taken with sample data.
+
+| Chrome extension: side panel | Chrome extension: selection bubble |
+|---|---|
+| <img src="docs/screenshots/extension-side-panel.png" width="300" alt="Side panel"> | <img src="docs/screenshots/extension-bubble.png" width="420" alt="Translation bubble"> |
+
+| PHP client | Python desktop client | React Native (Expo Web) |
+|---|---|---|
+| <img src="docs/screenshots/php-client.png" width="280" alt="PHP client"> | <img src="docs/screenshots/python-gui.png" width="280" alt="Python client"> | <img src="docs/screenshots/mobile-expo-web.png" width="240" alt="Mobile app in the browser"> |
 
 ## Tech stack
 
@@ -69,7 +90,10 @@ darija-translator/
 ├─ clients/php/        PHP web client
 ├─ clients/python/     Python CLI + GUI client
 ├─ mobile/             React Native (Expo) app
-└─ docs/api/           Postman collection and .http request samples
+└─ docs/
+   ├─ api/             Postman collection and .http request samples
+   ├─ screenshots/     Client screenshots
+   └─ uml/             Class and deployment diagrams
 ```
 
 ## Getting started
@@ -264,10 +288,12 @@ curl -u admin:change-me "http://localhost:8080/api/translator/translate?text=Tha
 |--------|------|
 | 400 | Blank / too long text, malformed JSON, missing parameter |
 | 401 | Missing or wrong credentials |
+| 405 | HTTP method not supported |
 | 415 | Body is not `application/json` |
 | 429 | Gemini quota exceeded |
 | 502 | Gemini failed or was unreachable |
 | 503 | `GEMINI_API_KEY` is not configured |
+| 500 | Unexpected server error |
 
 Error body example:
 
