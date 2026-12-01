@@ -1,0 +1,46 @@
+### Darija Translator — HTTP samples
+### Works with the VS Code "REST Client" extension and IntelliJ HTTP Client.
+### Set the credentials below to the APP_USER / APP_PASSWORD from backend/.env.
+
+@baseUrl = http://localhost:8080
+@user = admin
+@password = change-me
+
+### Health check (public)
+GET {{baseUrl}}/actuator/health
+
+### Translate (POST, JSON body)
+POST {{baseUrl}}/api/translator/translate
+Authorization: Basic {{user}} {{password}}
+Content-Type: application/json
+
+{
+  "text": "Good morning, how are you today?",
+  "sourceLang": "en"
+}
+
+### Translate from French with auto-detection
+POST {{baseUrl}}/api/translator/translate
+Authorization: Basic {{user}} {{password}}
+Content-Type: application/json
+
+{
+  "text": "Je voudrais un café s'il vous plaît."
+}
+
+### Translate (GET, query parameter)
+GET {{baseUrl}}/api/translator/translate?text=Where%20is%20the%20train%20station%3F
+Authorization: Basic {{user}} {{password}}
+
+### Expect 401: no credentials
+POST {{baseUrl}}/api/translator/translate
+Content-Type: application/json
+
+{ "text": "Hello" }
+
+### Expect 400: blank text
+POST {{baseUrl}}/api/translator/translate
+Authorization: Basic {{user}} {{password}}
+Content-Type: application/json
+
+{ "text": "   " }
