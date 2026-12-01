@@ -26,7 +26,8 @@ deliberately use **Spring Boot + Spring MVC**, and **Spring Security HTTP Basic*
   - `lib/` — `api.js` (REST client), `settings.js` (chrome.storage.local), `speech.js`, `theme.css`
 - `clients/php/` — web client: `public/` is the only docroot (`index.php`, `speech.php` read-aloud proxy),
   `src/TranslatorClient.php` (cURL if loaded, else HTTP streams), `config.local.php` (git-ignored)
-- `clients/python/` — Python client
+- `clients/python/` — `translator_client.py` (API class), `cli.py`, `gui.py` (Tkinter; network calls in a
+  worker thread, UI only touched from the main thread), `audio.py` (winsound / afplay / aplay)
 - `mobile/` — Expo React Native app
 - `docs/api/` — Postman collection, `requests.http`
 
@@ -44,6 +45,10 @@ node --check chrome-extension/background.js   # quick syntax check of any extens
 # PHP client (needs config.local.php or APP_USER/APP_PASSWORD env vars)
 php -S localhost:8000 -t clients/php/public
 php -l clients/php/public/index.php           # syntax check
+
+# Python client (run from clients/python/, venv in .venv, config in .env)
+python -m unittest                            # mocked, no server or quota needed
+python cli.py "Hello"                         # live call
 ```
 
 ## Configuration & secrets
@@ -64,6 +69,9 @@ php -l clients/php/public/index.php           # syntax check
 - Keep `README.md` in sync when endpoints, setup, or clients change.
 
 ## Gotchas
+
+- **Gemini free tier is tiny** (seen 2026-12-01: 20 req/day `gemini-2.5-flash`, 10/day
+  `gemini-3.8-flash-tts`). Don't spend it on tests: use mocks/stubs and ask before running live calls.
 
 - On Windows PowerShell 5.1, `Set-Content -Encoding utf8` writes a BOM which breaks `javac` — edit files with the editor tools instead.
 - On PowerShell 5.1, `git commit -m` with embedded double quotes is mangled — commit via Bash heredoc (`git commit -F -`).
