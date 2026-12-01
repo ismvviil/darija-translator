@@ -21,6 +21,14 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason === 'install') {
     chrome.runtime.openOptionsPage();
   }
+
+  // Content scripts only load on new page loads: inject into tabs that are already open.
+  const tabs = await chrome.tabs.query({ url: ['http://*/*', 'https://*/*'] });
+  for (const tab of tabs) {
+    chrome.scripting
+      .executeScript({ target: { tabId: tab.id }, files: ['content/content.js'] })
+      .catch(() => {}); // e.g. chrome:// or Web Store pages
+  }
 });
 
 // Right-click → "Translate to Darija": open the side panel and translate the selection there.
@@ -41,6 +49,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         })
         .catch((err) => sendResponse({ ok: false, error: err.message, status: err.status ?? 0 }));
       return true; // async response
+    case 'translate-selection': // live mode: text selected on a web page (content script)
+      translateForPanel('selection', msg.text).then(sendResponse);
+      return true;
     default:
       return false;
   }
