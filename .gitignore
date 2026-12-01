@@ -43,3 +43,6 @@ venv/
 # OS
 .DS_Store
 Thumbs.db
+
+# Demo video working files (voice recordings, footage, renders)
+video/
