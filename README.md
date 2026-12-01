@@ -22,7 +22,7 @@ An **LLM-powered RESTful web service** that translates text from any language (E
     **live translation of selected text** (on-page bubble + side panel), **voice input**
     (voice-to-voice) and **read aloud**
   - 🐘 **PHP** web client — translate and read aloud; credentials stay on the PHP server
-  - 🐍 **Python** CLI + Tkinter client — *planned*
+  - 🐍 **Python** client — command-line tool and Tkinter desktop app, with read aloud
   - 📱 **React Native** (Expo) mobile app — *planned*
 
 ## Architecture
@@ -133,6 +133,37 @@ The `TRANSLATOR_API_URL`, `APP_USER` and `APP_PASSWORD` environment variables ov
 Only `public/` is served, so the config and API code are never exposed; forms are CSRF-protected and
 read aloud goes through `speech.php`, so the browser never sees the API credentials.
 The page itself has no login: keep it bound to `localhost`.
+
+### 5. Run the Python client
+
+Requires Python 3.10+ (Tkinter is included in the Windows installer).
+
+```powershell
+cd clients/python
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1        # Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env              # then set APP_USER / APP_PASSWORD
+
+python cli.py "Hello, how are you?"         # one-shot
+python cli.py -s fr --speak "Bonne nuit"    # source language + read aloud
+python cli.py -o hello.wav "Hello"          # save the audio
+python cli.py                               # interactive mode
+python gui.py                               # desktop window
+python -m unittest                          # tests (no server needed)
+```
+
+Windows consoles don't shape or right-align Arabic text; use the transliteration line or the
+desktop window. Stopping playback (**Stop** button) is supported on Windows only.
+
+## Gemini free-tier limits
+
+The free tier has small **per-day, per-model** request limits (observed in December 2026: 20/day for
+`gemini-2.5-flash`, 10/day for `gemini-3.8-flash-tts`). When they are used up the API answers
+**429** until the quota resets. Each translation and each new audio clip costs one request; repeated
+ones are often served from a cache. The extension's live mode sends a request for each new text
+selection, so turn it off when you don't need it. Check your limits at
+<https://ai.dev/rate-limit>. The models can be changed with `GEMINI_MODEL` / `GEMINI_TTS_MODEL`.
 
 ## API reference
 
