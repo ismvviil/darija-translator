@@ -13,11 +13,14 @@ An **LLM-powered RESTful web service** that translates text from any language (E
   - Darija in **Arabic script**
   - a **Latin-script transliteration** ("Arabizi", e.g. `labas 3lik?`)
   - the **detected source language**
+- **Text-to-speech** endpoint: Darija read aloud by a Gemini TTS model (WAV audio)
 - Secured with **HTTP Basic authentication** (Spring Security)
 - Uniform JSON error responses (400 / 401 / 429 / 502 / 503)
 - Runs on an **embedded Tomcat** container (`mvn spring-boot:run`)
 - Clients:
-  - 🧩 **Chrome extension** (Manifest V3, `chrome.sidePanel`, right-click menu, auto-translate on selection, voice input, read aloud) — *in progress*
+  - 🧩 **Chrome extension** — Manifest V3 side panel (`chrome.sidePanel`), right-click menu,
+    **live translation of selected text** (on-page bubble + side panel), **voice input**
+    (voice-to-voice) and **read aloud**
   - 🐘 **PHP** web client — *planned*
   - 🐍 **Python** CLI + Tkinter client — *planned*
   - 📱 **React Native** (Expo) mobile app — *planned*
@@ -52,7 +55,7 @@ UML diagrams (class, deployment, sequence) — *coming soon in `docs/uml/`*.
 |-------|------------|
 | Backend | Java 21, Spring Boot 4.2 (Spring MVC, Spring Security, Validation, Actuator), Maven |
 | LLM | Google Gemini API (`generateContent`, structured JSON output) |
-| Extension | Chrome Manifest V3, vanilla JS, Web Speech API |
+| Extension | Chrome Manifest V3 (side panel, context menu, content script, offscreen audio), vanilla JS, Web Speech API |
 | PHP client | PHP 8 + cURL |
 | Python client | Python 3, `requests`, Tkinter |
 | Mobile | React Native (Expo, TypeScript) |
@@ -82,7 +85,9 @@ Copy `.env.example` to `backend/.env` (git-ignored) and fill it in:
 
 ```env
 GEMINI_API_KEY=your-gemini-api-key
-GEMINI_MODEL=gemini-2.5-flash   # optional
+GEMINI_MODEL=gemini-2.5-flash          # optional
+GEMINI_TTS_MODEL=gemini-3.8-flash-tts  # optional, read-aloud model
+GEMINI_TTS_VOICE=Kore                  # optional, prebuilt Gemini voice
 APP_USER=admin
 APP_PASSWORD=change-me
 ```
@@ -96,6 +101,22 @@ cd backend
 mvn spring-boot:run        # starts on http://localhost:8080
 mvn test                   # runs the test suite
 ```
+
+### 3. Install the Chrome extension
+
+1. Open `chrome://extensions` and enable **Developer mode** (top-right).
+2. Click **Load unpacked** and select the `chrome-extension/` folder.
+3. The settings page opens: enter the API URL (`http://localhost:8080`), `APP_USER` and `APP_PASSWORD`,
+   then click **Test connection** → **Save**.
+4. Pin the extension (puzzle icon → 📌) and click it to open the side panel.
+
+| Feature | How to use it |
+|---------|---------------|
+| Side panel | Click the toolbar icon; type or paste text, **Translate** (or Ctrl+Enter) |
+| Context menu | Select text → right-click → **Translate "…" to Darija** → the side panel opens with the result |
+| Live mode | Select any text on a page → a bubble shows the Darija translation; the open side panel follows along |
+| Read aloud | 🔊 in the bubble or the side panel (Gemini TTS) |
+| Voice input | 🎤 in the side panel (first time: allow the microphone in the tab that opens); the translation is read back — voice-to-voice |
 
 ## API reference
 
@@ -127,6 +148,16 @@ Response `200 OK`:
 ### `GET /api/translator/translate?text=...&sourceLang=...`
 
 Same response; handy for quick tests.
+
+### `POST /api/translator/speech`
+
+Reads Darija text aloud. Request `{ "text": "صباح الخير" }` (max 2000 characters) → `200 OK`,
+`Content-Type: audio/wav`. Recently generated clips are cached server-side.
+
+```bash
+curl -u admin:change-me -X POST http://localhost:8080/api/translator/speech \
+     -H "Content-Type: application/json" -d '{"text":"صباح الخير"}' -o speech.wav
+```
 
 ### cURL examples
 
