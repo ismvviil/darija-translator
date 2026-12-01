@@ -21,7 +21,7 @@ An **LLM-powered RESTful web service** that translates text from any language (E
   - 🧩 **Chrome extension** — Manifest V3 side panel (`chrome.sidePanel`), right-click menu,
     **live translation of selected text** (on-page bubble + side panel), **voice input**
     (voice-to-voice) and **read aloud**
-  - 🐘 **PHP** web client — *planned*
+  - 🐘 **PHP** web client — translate and read aloud; credentials stay on the PHP server
   - 🐍 **Python** CLI + Tkinter client — *planned*
   - 📱 **React Native** (Expo) mobile app — *planned*
 
@@ -56,7 +56,7 @@ UML diagrams (class, deployment, sequence) — *coming soon in `docs/uml/`*.
 | Backend | Java 21, Spring Boot 4.2 (Spring MVC, Spring Security, Validation, Actuator), Maven |
 | LLM | Google Gemini API (`generateContent`, structured JSON output) |
 | Extension | Chrome Manifest V3 (side panel, context menu, content script, offscreen audio), vanilla JS, Web Speech API |
-| PHP client | PHP 8 + cURL |
+| PHP client | PHP 8.1+ (built-in HTTP streams; cURL used if available) |
 | Python client | Python 3, `requests`, Tkinter |
 | Mobile | React Native (Expo, TypeScript) |
 
@@ -117,6 +117,22 @@ mvn test                   # runs the test suite
 | Live mode | Select any text on a page → a bubble shows the Darija translation; the open side panel follows along |
 | Read aloud | 🔊 in the bubble or the side panel (Gemini TTS) |
 | Voice input | 🎤 in the side panel (first time: allow the microphone in the tab that opens); the translation is read back — voice-to-voice |
+
+### 4. Run the PHP client
+
+Requires PHP 8.1+ (Windows: `winget install PHP.PHP.8.4`, then open a new terminal).
+No extension is required for an `http://` API (an `https://` API needs `curl` or `openssl`).
+
+```bash
+cd clients/php
+cp config.local.example.php config.local.php   # then set APP_USER / APP_PASSWORD
+php -S localhost:8000 -t public                # open http://localhost:8000
+```
+
+The `TRANSLATOR_API_URL`, `APP_USER` and `APP_PASSWORD` environment variables override the file.
+Only `public/` is served, so the config and API code are never exposed; forms are CSRF-protected and
+read aloud goes through `speech.php`, so the browser never sees the API credentials.
+The page itself has no login: keep it bound to `localhost`.
 
 ## API reference
 

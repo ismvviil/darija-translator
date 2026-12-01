@@ -24,7 +24,9 @@ deliberately use **Spring Boot + Spring MVC**, and **Spring Security HTTP Basic*
   - `content/content.js` — live selection → Shadow-DOM bubble (classic script, can't import modules)
   - `offscreen/` — plays TTS audio (immune to page CSP); `permission/mic.html` — one-time mic grant
   - `lib/` — `api.js` (REST client), `settings.js` (chrome.storage.local), `speech.js`, `theme.css`
-- `clients/php/`, `clients/python/` — simple API clients
+- `clients/php/` — web client: `public/` is the only docroot (`index.php`, `speech.php` read-aloud proxy),
+  `src/TranslatorClient.php` (cURL if loaded, else HTTP streams), `config.local.php` (git-ignored)
+- `clients/python/` — Python client
 - `mobile/` — Expo React Native app
 - `docs/api/` — Postman collection, `requests.http`
 
@@ -38,6 +40,10 @@ mvn test                 # unit + web slice tests (Gemini is mocked, no key need
 # extension: no build. chrome://extensions → Developer mode → Load unpacked → chrome-extension/
 # after editing: click ↻ on the extension card, then reload open tabs (content script)
 node --check chrome-extension/background.js   # quick syntax check of any extension file
+
+# PHP client (needs config.local.php or APP_USER/APP_PASSWORD env vars)
+php -S localhost:8000 -t clients/php/public
+php -l clients/php/public/index.php           # syntax check
 ```
 
 ## Configuration & secrets
@@ -63,6 +69,8 @@ node --check chrome-extension/background.js   # quick syntax check of any extens
 - On PowerShell 5.1, `git commit -m` with embedded double quotes is mangled — commit via Bash heredoc (`git commit -F -`).
 - `chrome.sidePanel.open()` must be called synchronously in the user-gesture handler (before any `await`).
 - Side panels can't show the mic permission prompt → `permission/mic.html` grants it once for the extension origin.
+- On this machine a Windows Application Control policy blocks `php_curl.dll` and `php_openssl.dll`; don't
+  work around the policy — the PHP client must keep working with HTTP streams only.
 - This Windows machine has no Arabic system voice → read aloud relies on the backend Gemini TTS endpoint.
 - Error responses always preset `Content-Type: application/json` (so `/speech` errors render even with `Accept: audio/wav`).
 - Clients should send `X-Requested-With: XMLHttpRequest` so a 401 doesn't trigger the browser's Basic-auth pop-up.
