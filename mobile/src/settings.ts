@@ -1,42 +1,29 @@
-// Settings are kept in the iOS Keychain / Android Keystore (expo-secure-store).
+// Settings storage: secure storage on a phone, localStorage in the browser.
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 
-import { apiUrlFromHostUri, type Settings } from './api';
+import { defaultApiUrl, type Settings } from './api';
 
 const KEY = 'darija-settings';
+const isWeb = Platform.OS === 'web';
 
-export type StoredSettings = {
-  /** Empty = detect the PC's LAN address automatically. */
-  apiUrlOverride: string;
-  username: string;
-  password: string;
-};
+export const DEFAULT_URL = defaultApiUrl(isWeb ? null : Constants.expoConfig?.hostUri);
 
-export const EMPTY_SETTINGS: StoredSettings = { apiUrlOverride: '', username: 'admin', password: '' };
+/** An empty apiUrl means "use DEFAULT_URL". */
+export const EMPTY_SETTINGS: Settings = { apiUrl: '', username: 'admin', password: '' };
 
-/** The PC's LAN address, taken from the Expo dev server this app was loaded from. */
-export function detectedApiUrl(): string {
-  return apiUrlFromHostUri(Constants.expoConfig?.hostUri);
-}
-
-export function resolveSettings(stored: StoredSettings): Settings {
-  return {
-    apiUrl: stored.apiUrlOverride.trim() || detectedApiUrl(),
-    username: stored.username,
-    password: stored.password,
-  };
-}
-
-export async function loadSettings(): Promise<StoredSettings> {
+export async function loadSettings(): Promise<Settings> {
   try {
-    const raw = await SecureStore.getItemAsync(KEY);
+    const raw = isWeb ? localStorage.getItem(KEY) : await SecureStore.getItemAsync(KEY);
     return raw ? { ...EMPTY_SETTINGS, ...JSON.parse(raw) } : EMPTY_SETTINGS;
   } catch {
     return EMPTY_SETTINGS;
   }
 }
 
-export async function saveSettings(settings: StoredSettings): Promise<void> {
-  await SecureStore.setItemAsync(KEY, JSON.stringify(settings));
+export async function saveSettings(settings: Settings): Promise<void> {
+  const raw = JSON.stringify(settings);
+  if (isWeb) localStorage.setItem(KEY, raw);
+  else await SecureStore.setItemAsync(KEY, raw);
 }

@@ -7,6 +7,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -136,6 +137,27 @@ class TranslatorResourceTest {
         mvc.perform(post(URL).with(httpBasic("tester", "secret"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"hi\"}"))
                 .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void allowsCorsPreflightFromExpoWeb() throws Exception {
+        for (String url : new String[] {URL, "/api/translator/speech"}) {
+            mvc.perform(options(url)
+                            .header(HttpHeaders.ORIGIN, "http://localhost:8081")
+                            .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                            .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS,
+                                    "authorization,content-type,x-requested-with"))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:8081"));
+        }
+    }
+
+    @Test
+    void rejectsCorsPreflightFromUnknownOrigin() throws Exception {
+        mvc.perform(options(URL)
+                        .header(HttpHeaders.ORIGIN, "https://evil.example")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
+                .andExpect(status().isForbidden());
     }
 
     @Test
