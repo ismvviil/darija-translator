@@ -33,26 +33,15 @@ An **LLM-powered RESTful web service** that translates text from any language (E
 
 ## Architecture
 
-```
- ┌──────────────────┐ ┌────────────┐ ┌───────────────┐ ┌──────────────────┐
- │ Chrome extension │ │ PHP client │ │ Python client │ │ React Native app │
- └────────┬─────────┘ └─────┬──────┘ └───────┬───────┘ └────────┬─────────┘
-          └─────────────────┴────────┬───────┴──────────────────┘
-                                     │ HTTP + Basic auth (JSON in; JSON or WAV out)
-                                     ▼
-                 ┌───────────────────────────────────────────┐
-                 │  Spring Boot backend (embedded Tomcat)    │
-                 │  SecurityConfig → TranslatorResource      │
-                 │  → GeminiTranslationService (translate)   │
-                 │  → GeminiSpeechService (read aloud)       │
-                 │  → GeminiClient                           │
-                 └─────────────────────┬─────────────────────┘
-                                       │ HTTPS (x-goog-api-key)
-                                       ▼
-                             ┌───────────────────┐
-                             │ Google Gemini API │
-                             └───────────────────┘
-```
+Four clients call one Spring Boot backend over HTTP with Basic authentication. Only the backend holds the Gemini API key.
+
+![System architecture: Chrome extension, PHP, Python and mobile clients, the Spring Boot backend and the Google Gemini API](docs/architecture/architecture.svg)
+
+### How a translation works
+
+Selecting text on a web page with the Chrome extension. If the text was translated recently, the extension answers from its cache without calling the API.
+
+![Sequence diagram of translating a selected text](docs/architecture/translate-sequence.svg)
 
 ## UML diagrams
 
